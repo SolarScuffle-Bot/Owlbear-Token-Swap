@@ -79,8 +79,9 @@ function updatePickerControls(){if(view==='bulk'&&wizard){const keys=currentKeys
  const status=$('status');if(status)status.textContent=notice||sceneWarning;}
 function pickIndex(index,shift){if(view==='choose'){const a=chooser.visible[index];if(a)task(()=>chooseOne(a));return;}if(view!=='bulk')return;const visible=wizard.visible.map(key);const old=currentKeys();const candidate=toggleRange(old,visible,index,wizard.anchor,shift,Infinity);if(candidate.length>maxKeys()){say('That selection exceeds the target count. Choose fewer images.');return;}const next=candidate;setKeys(next);wizard.anchor=index;if(next.length===old.length&&!old.includes(visible[index]))say('Target count is full. Deselect one to choose another.');else say('');updatePickerControls();}
 function addSelected(assets){const m=pool(),source=new Set(wizard.from);const valid=uniqueAssets(assets).filter(a=>!(wizard.side==='to'&&wizard.from.length===1&&key(a)===wizard.from[0]));remember(valid);for(const a of valid)wizard.assets.set(key(a),a);const old=currentKeys();const seen=new Set(old);const additional=valid.map(key).filter(k=>!seen.has(k));if(old.length+additional.length>maxKeys()){say('Added images to the picker. Choose exactly '+wizard.from.length+' targets.');renderGrid();return;}setKeys([...old,...additional]);say('');renderGrid();}
-async function browse(){if(view==='bulk'){let results;if(preview){results=wizard.side==='from'?demoAssets.slice(0,4):demoAssets.slice(4,8);}else results=await OBR.assets.downloadImages(true,wizard.query);if(Array.isArray(results)&&results.length)addSelected(results);return;}
- if(view==='choose'){let results;if(preview)results=[demoAssets.find(a=>a.name.toLowerCase().includes(chooser.query.toLowerCase()))||demoAssets[0]];else results=await OBR.assets.downloadImages(false,chooser.query||chooser.reference||'');if(Array.isArray(results)&&results[0])await chooseOne(asset(results[0]));}}
+function downloadImages(multiple,search){const query=typeof search==='string'?search.trim():'';return query?OBR.assets.downloadImages(multiple,query):OBR.assets.downloadImages(multiple);}
+async function browse(){if(view==='bulk'){let results;if(preview){results=wizard.side==='from'?demoAssets.slice(0,4):demoAssets.slice(4,8);}else results=await downloadImages(true,wizard.query);if(Array.isArray(results)&&results.length)addSelected(results);return;}
+ if(view==='choose'){let results;if(preview)results=[demoAssets.find(a=>a.name.toLowerCase().includes(chooser.query.toLowerCase()))||demoAssets[0]];else results=await downloadImages(false,chooser.query||chooser.reference);if(Array.isArray(results)&&results[0])await chooseOne(asset(results[0]));}}
 function review(){view='review';wizard.reviewPick=null;wizard.pairs=pairSets(orderedAssets(wizard.from),orderedAssets(wizard.to),wizard.method);renderReview();}
 function renderReview(){view='review';const pairs=wizard.pairs,uncertain=pairs.filter(p=>p.review).length,invalid=pairs.filter(p=>p.invalid).length;const existing=new Set(t().rows.filter(r=>r.from).map(r=>key(r.from)));const updates=pairs.filter(p=>existing.has(key(p.from))).length;root.innerHTML=pickerTop('Review '+pairs.length+' pairs','3 of 3 · Match, inspect, then add')+
  '<div class="reviewbar"><label>Pair by <select id="method"><option value="name" '+(wizard.method==='name'?'selected':'')+'>Name similarity</option><option value="order" '+(wizard.method==='order'?'selected':'')+'>Selection order</option></select></label><span class="spacer"></span><span class="muted">'+(uncertain?uncertain+' to review':'One-to-one')+'</span></div>'+
@@ -94,7 +95,7 @@ async function bulkFill(known){
  const tableId=t().id;
  let candidates;
  if(known){candidates=[...rebuildCatalog().values()];}
- else{candidates=preview?demoAssets.slice(4,8):await OBR.assets.downloadImages(true,'');if(!Array.isArray(candidates)||!candidates.length)return;remember(candidates);}
+ else{candidates=preview?demoAssets.slice(4,8):await downloadImages(true);if(!Array.isArray(candidates)||!candidates.length)return;remember(candidates);}
  const assets=uniqueAssets(candidates);
  let result=[],remaining=0;
  persist((a,s)=>{
