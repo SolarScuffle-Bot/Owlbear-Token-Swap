@@ -8,3 +8,14 @@ test('ambiguous and weak pairs are marked for review',()=>{assert.ok(pairSets(['
 test('number mismatches penalized',()=>assert.ok(similarity('pine 12','snow pine 12')>similarity('pine 12','snow pine 13')));
 test('unequal sets rejected',()=>assert.throws(()=>pairSets([a('A')],[])));
 test('range adds unique items and respects target limit',()=>{assert.deepEqual(toggleRange(['b'],['a','b','c','d'],3,1,true,3),['b','c','d']);assert.deepEqual(toggleRange(['b'],['a','b'],1,null,false),[]);assert.deepEqual(toggleRange(['b'],['a','b'],0,null,false,1),['b']);});
+
+import {sameAsset,fillTargets} from '../src/matching.js';
+const image=(name,id=name)=>({name,image:{url:'https://example.test/'+id}});
+const rule=(id,from,to=null)=>({id,from,to});
+const pine=image('Color Spring Tree Group Pine Small'),oak=image('Color Spring Tree Group Oak Large'),wp=image('Color Winter Tree Group Pine Small'),wo=image('Color Winter Tree Group Oak Large');
+test('identity uses URL, not display name',()=>{assert.ok(sameAsset(pine,{...pine,name:'Renamed'}));assert.ok(!sameAsset(pine,image(pine.name,'other')));});
+test('equal-set assignment never chooses self when a different assignment exists',()=>{assert.ok(pairSets([pine,oak],[pine,oak]).every(p=>!p.invalid));assert.ok(pairSets([pine],[pine])[0].invalid);assert.ok(pairSets([pine],[pine],'order')[0].invalid);});
+test('fill existing sources from shuffled candidate pool',()=>assert.deepEqual(fillTargets([rule('p',pine),rule('o',oak)],[pine,oak,wo,wp],{excludeSources:true}).map(p=>p.to.name),[wp.name,wo.name]));
+test('fill never overwrites complete rules or reuses assigned targets',()=>assert.deepEqual(fillTargets([rule('p',pine,wp),rule('o',oak)],[wp,wo]).map(p=>p.id),['o']));
+test('fill rejects self and unrelated assets, leaves excess sources empty',()=>{assert.equal(fillTargets([rule('p',pine)],[pine]).length,0);assert.equal(fillTargets([rule('p',pine)],[image('Completely Unrelated Crystal')]).length,0);assert.equal(fillTargets([rule('p',pine),rule('o',oak)],[wp]).length,1);});
+test('same-name distinct assets can be paired; duplicate candidates are deduplicated',()=>{assert.equal(fillTargets([rule('p',pine)],[image(pine.name,'other')]).length,1);assert.equal(new Set(fillTargets([rule('p',pine),rule('o',oak)],[wp,wp,wo]).map(p=>p.to.image.url)).size,2);});
