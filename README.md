@@ -4,7 +4,7 @@ Bulk image replacement with reusable tables. GM only.
 
 ## Install
 
-Add the extension in Owlbear Rodeo using https://solarscuffle-bot.github.io/Owlbear-Token-Swap/manifest-v2.0.0.json
+Add the extension in Owlbear Rodeo using https://solarscuffle-bot.github.io/Owlbear-Token-Swap/manifest-v2.1.0.json
 
 The standalone [preview](https://solarscuffle-bot.github.io/Owlbear-Token-Swap/) uses simulated forest assets. GitHub Pages serves the static files directly; no build or local server is required.
 
@@ -19,6 +19,14 @@ The standalone [preview](https://solarscuffle-bot.github.io/Owlbear-Token-Swap/)
 Owlbear's library picker does not document the order of the returned assets. Number badges show the actual received order; to specify exact order, clear the selection and click imported thumbnails in the desired sequence.
 
 The matcher uses normalized names, seasonal modifier removal, numeric identity, character bigram similarity, token overlap, and maximum-weight one-to-one assignment. It suggests matches rather than applying scene changes automatically.
+
+## Fill captured sources
+
+Use **Capture Types** from the extended scene menu to add selected image types as source rows. Then click **Fill N targets**, choose a batch of replacement images in Owlbear's library picker, and the matcher fills the existing empty cells in one pass. Completed rules are preserved. Weak or ambiguous suggestions are marked for review, and unrelated or unavailable targets leave their cells empty. There is no requirement to pick exactly N images in this workflow; the separate Add pairs wizard still supports equal-sized sets and selection order.
+
+**Match known targets** in the overflow menu performs a one-click conservative match against scene images and previously available assets. It excludes the table's source types as candidates and requires stronger name similarity. Owlbear's SDK cannot silently enumerate the entire library, so previously unseen assets need to be shared via its native picker.
+
+An image cannot replace itself: identity is checked by image URL rather than name. Distinct images with identical names remain valid. Explicit two-way swaps remain possible.
 
 ## Apply
 
