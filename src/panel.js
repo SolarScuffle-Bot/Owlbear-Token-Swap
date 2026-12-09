@@ -1,3 +1,4 @@
+import SDK from '@owlbear-rodeo/sdk';
 import {active, asset, capture, clone, flip, fresh, importTables, isImage, key, normalName, pair, row, table, uniqueAssets, validate} from './core.js';
 import {scope,read,write,edit} from './store.js';
 import {apply,selected,ready} from './host.js';
@@ -49,5 +50,26 @@ root.addEventListener('input',e=>{if(e.target.id==='filter'){filter=e.target.val
 root.addEventListener('change',e=>{const el=e.target;if(el.id==='tables'){save((a,s)=>s.active=el.value);filter='';render();}if(el.id==='mode')save(t=>t.mode=el.value);if(el.id==='import-file'&&el.files?.[0]){const f=el.files[0];task(async()=>{if(f.size>8*1024*1024)throw Error('Import is too large.');const tables=importTables(JSON.parse(await f.text()));save((a,s)=>{s.tables.push(...tables);s.active=tables[0].id;});message(`Imported ${tables.length} table(s). Existing tables were kept.`);});}});
 root.addEventListener('dragstart',e=>{const el=e.target.closest('[data-cell]');if(!el||busy)return;drag=el.dataset.cell;e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='move';});root.addEventListener('dragover',e=>{const el=e.target.closest('[data-cell]');if(el&&drag&&drag.split(':')[1]===el.dataset.cell.split(':')[1]){e.preventDefault();el.classList.add('drop');}});root.addEventListener('dragleave',e=>e.target.closest('[data-cell]')?.classList.remove('drop'));root.addEventListener('drop',e=>{const el=e.target.closest('[data-cell]');if(!el||!drag)return;e.preventDefault();const [id,side]=drag.split(':'),[to,side2]=el.dataset.cell.split(':');drag=null;if(side!==side2||id===to)return;save(t=>{const a=t.rows.find(r=>r.id===id),b=t.rows.find(r=>r.id===to);if(a&&b)[a[side],b[side]]=[b[side],a[side]];});});root.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.drop').forEach(el=>el.classList.remove('drop'));});
 window.addEventListener('storage',e=>{if(e.key?.startsWith('token-swap:v1:'))render();});window.addEventListener('keydown',e=>{if(e.key==='Escape'&&chooser){chooser=null;render();}});
-async function init(){if(preview){OBR=demo;}else{OBR=(await import('@owlbear-rodeo/sdk')).default;await new Promise(resolve=>OBR.onReady(resolve));}scope(await OBR.player.getId());if(await OBR.player.getRole()!=='GM'){root.textContent='Token Swap is available to the GM.';return;}const s=read();write(s);await refresh();OBR.scene.items.onChange(()=>refresh().catch(e=>message(e.message)));OBR.scene.onReadyChange(()=>refresh().catch(e=>message(e.message)));OBR.player.onChange(()=>refresh().catch(e=>message(e.message)));}
-init().catch(e=>{root.textContent=`Token Swap could not start: ${e.message}`;});
+function stage(s){root.textContent=s;window.tokenSwapStage=s;}
+function waitFor(p,label,ms=12000){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(label+' timed out.')),ms);Promise.resolve(p).then(v=>{clearTimeout(timer);resolve(v);},e=>{clearTimeout(timer);reject(new Error(label+': '+(e?.message??String(e))));});});}
+async function init(){
+ if(preview){OBR=demo;}else{
+  OBR=SDK;
+  stage('Connecting to Owlbear Rodeo…');
+  if(!OBR.isAvailable)throw Error('Missing Owlbear connection information (obrref). Reopen the extension from your room.');
+  await waitFor(new Promise(resolve=>OBR.onReady(resolve)),'Owlbear SDK handshake');
+ }
+ stage('Loading player…');
+ scope(await waitFor(OBR.player.getId(),'Read player ID'));
+ if(await waitFor(OBR.player.getRole(),'Read player role')!=='GM'){root.textContent='Token Swap is available to the GM.';return;}
+ stage('Loading saved tables…');
+ const s=read();write(s);
+ stage('Reading scene…');
+ await waitFor(refresh(),'Read scene');
+ OBR.scene.items.onChange(()=>refresh().catch(e=>message(e.message)));
+ OBR.scene.onReadyChange(()=>refresh().catch(e=>message(e.message)));
+ OBR.player.onChange(()=>refresh().catch(e=>message(e.message)));
+ window.tokenSwapStage='Ready';
+}
+window.tokenSwapStage='Starting panel';
+init().catch(e=>{window.tokenSwapStage='Failed';root.textContent='Token Swap could not start (v1.0.3): '+(e?.message??String(e));console.error('Token Swap initialization',e);});
