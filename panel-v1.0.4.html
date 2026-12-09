@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Token Swap</title><link rel="stylesheet" href="./src/style.css"><script type="importmap">{"imports":{"@owlbear-rodeo/sdk":"https://esm.sh/@owlbear-rodeo/sdk@3.1.0?bundle"}}</script></head><body><main id="app"><p>Loading Token Swap…</p></main><script>
+window.tokenSwapStage="Loading module";
+window.addEventListener("error",e=>{if(window.tokenSwapStage==="Loading module"){document.getElementById("app").textContent="Token Swap v1.0.4 could not load its scripts: "+(e.message||"Module request failed (check browser Network tab).");}},true);
+setTimeout(()=>{if(window.tokenSwapStage==="Loading module")document.getElementById("app").textContent="Token Swap v1.0.4: module loading timed out. Check the Network tab for blocked SDK requests.";},15000);
+</script><script type="module" src="./src/panel.js?v=1.0.4"></script></body></html>
