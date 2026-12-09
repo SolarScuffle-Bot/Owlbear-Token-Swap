@@ -1,14 +1,14 @@
 {
   "name": "Token Swap",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "manifest_version": 1,
   "description": "Reusable image replacement tables for selected tokens and entire scenes.",
-  "icon": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/swap.svg?v=1.0.2",
-  "background_url": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/background.html?v=1.0.2",
+  "icon": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/swap.svg",
+  "background_url": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/background-v1.0.3.html",
   "action": {
     "title": "Token Swap",
-    "icon": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/swap.svg?v=1.0.2",
-    "popover": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/index.html?v=1.0.2",
+    "icon": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/swap.svg",
+    "popover": "https://solarscuffle-bot.github.io/Owlbear-Token-Swap/panel-v1.0.3.html",
     "width": 680,
     "height": 650
   }
