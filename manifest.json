@@ -1,0 +1,1 @@
+{"name":"Token Swap","version":"1.0.0","manifest_version":1,"description":"Reusable image replacement tables for selected tokens and entire scenes.","icon":"./swap.svg","background_url":"./background.html","action":{"title":"Token Swap","icon":"./swap.svg","popover":"./index.html","width":680,"height":650}}
