@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pairSets,similarity,toggleRange} from '../src/matching.js';
+const a=(name)=>({name});
+test('seasonal names and numeric IDs map despite shuffled inputs',()=>{const p=pairSets(['Pine_01','Pine_02','Oak 3'].map(a),['Winter Oak 03','Snowy Pine 2','SnowyPine01'].map(a));assert.deepEqual(p.map(x=>x.to.name),['SnowyPine01','Snowy Pine 2','Winter Oak 03']);assert.ok(p.every(x=>!x.review));});
+test('selection order is preserved',()=>assert.deepEqual(pairSets(['A','B'].map(a),['Z','Y'].map(a),'order').map(x=>x.to.name),['Z','Y']));
+test('ambiguous and weak pairs are marked for review',()=>{assert.ok(pairSets(['Pine','Oak'].map(a),['Rock','Stone'].map(a)).every(x=>x.review));assert.ok(pairSets(['Pine','Pine'].map(a),['Snowy Pine','Winter Pine'].map(a)).every(x=>x.review));});
+test('number mismatches penalized',()=>assert.ok(similarity('pine 12','snow pine 12')>similarity('pine 12','snow pine 13')));
+test('unequal sets rejected',()=>assert.throws(()=>pairSets([a('A')],[])));
+test('range adds unique items and respects target limit',()=>{assert.deepEqual(toggleRange(['b'],['a','b','c','d'],3,1,true,3),['b','c','d']);assert.deepEqual(toggleRange(['b'],['a','b'],1,null,false),[]);assert.deepEqual(toggleRange(['b'],['a','b'],0,null,false,1),['b']);});
