@@ -19,7 +19,7 @@ function render(){let s;try{s=state();}catch(e){root.textContent=e.message;retur
  <section class="toolbar"><select id="tables" aria-label="Active table">${s.tables.map(x=>`<option value="${x.id}" ${x.id===a.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${btn('new','+ Table',busy)}${btn('rename','Rename',busy)}${btn('duplicate','Duplicate',busy)}${btn('delete-table','Delete',busy,'quiet')}</section>
  <section class="actions"><div class="section-label">BUILD RULES</div><div class="flex">${btn('capture','+ Selected types',busy||!selection.some(isImage),'','Add one row per distinct selected image')}${btn('capture-scene','+ Scene types',busy||!sceneReady,'','Add every distinct scene image')}${btn('bulk-from','+ Source library',busy)}${btn('bulk-to','+ Target library',busy)}</div><p class="hint">Pick targets in bulk to auto-pair matching names (e.g. Pine 01 / Snowy Pine 01). Drag a filled cell within its column to rearrange.</p></section>
  <section class="rule-area"><div class="rule-top"><input id="filter" type="search" placeholder="Filter rules…" value="${esc(filter)}" aria-label="Filter rules">${btn('flip','⇄ Flip all',busy||!a.rows.length,'','Reverse the entire table')}${btn('add','+ Rule',busy)}</div><div class="column-head"><span>FROM · SOURCE</span><span></span><span>TO · REPLACEMENT</span><span></span></div><div class="rules">${rows.map(r=>`<div class="rule-row">${cell(r,'from',v,sc)}<button class="icon" data-flip="${r.id}" title="Reverse this rule" aria-label="Reverse this rule">⇄</button>${cell(r,'to',v,sc)}<button class="icon remove" data-remove="${r.id}" title="Remove rule" aria-label="Remove rule">×</button></div>`).join('')||`<div class="empty">${filter?'No matching rules.':'No rules yet. Select some trees and click + Selected types, or add a rule manually.'}</div>`}</div><div class="rule-foot"><span>${a.rows.length} rows · ${v.incomplete} incomplete${v.noop?` · ${v.noop} identical`:''}${v.conflicts.size?` · ${v.conflicts.size} conflicting sources`:''}</span><button data-action="add" class="link">+ Add row</button></div></section>
- <section class="bottom"><div class="flex space"><label for="mode">Image sizing</label><select id="mode"><option value="fit" ${a.mode==='fit'?'selected':''}>Keep exact footprint</option><option value="uniform" ${a.mode==='uniform'?'selected':''}>Keep width / new aspect</option><option value="asset" ${a.mode==='asset'?'selected':''}>Use replacement grid</option></select></div><div class="apply-grid">${btn('apply-selection',`Apply selection <b>${ns}</b>`,disabled||!ns,'primary')}${btn('apply-types',`Selected types <b>${nt}</b>`,disabled||!nt)}${btn('apply-scene',`Whole scene <b>${n}</b>`,disabled||!n,'primary')}</div><div class="flex">${btn('direct','Replace selection with…',busy||!selection.some(isImage))}${btn('select-matches','Select matches',disabled||!n)}${btn('undo','↶ Undo',busy||!undoable)}${btn('redo','↷ Redo',busy||!redoable)}</div><div class="flex foot">${btn('import','Import JSON',busy)}${btn('export','Export table',busy)}${btn('export-all','Export all',busy)}${btn('refresh','Refresh scene',busy)}<input type="file" id="import-file" accept=".json,application/json" hidden></div><p class="status" role="status">${esc(v.conflicts.size?'Resolve conflicting sources before applying.':sceneWarning||status||`${selection.filter(isImage).length} selected images · ${scene.filter(isImage).length} scene images. Incomplete rules are ignored.`)}</p></section>${chooser?chooserHTML():''}`;
+ <section class="bottom"><div class="flex space"><label for="mode">Image sizing</label><select id="mode"><option value="fit" ${a.mode==='fit'?'selected':''}>Keep exact footprint</option><option value="uniform" ${a.mode==='uniform'?'selected':''}>Keep width / new aspect</option><option value="asset" ${a.mode==='asset'?'selected':''}>Use replacement grid</option></select></div><div class="apply-grid">${btn('apply-selection',`Apply selection <b>${ns}</b>`,disabled||!ns,'primary')}${btn('apply-types',`Selected types <b>${nt}</b>`,disabled||!nt)}${btn('apply-scene',`Whole scene <b>${n}</b>`,disabled||!n,'primary')}</div><div class="flex">${btn('direct','Replace selection with…',busy||!selection.some(isImage))}${btn('select-matches','Select matches',disabled||!n)}${btn('undo','↶ Scene undo',busy||!sceneReady||!undoable,'','Undo the most recent scene action, not necessarily a Token Swap action')}${btn('redo','↷ Scene redo',busy||!sceneReady||!redoable,'','Redo the most recently undone scene action')}</div><div class="flex foot">${btn('import','Import JSON',busy)}${btn('export','Export table',busy)}${btn('export-all','Export all',busy)}${btn('refresh','Refresh scene',busy)}<input type="file" id="import-file" accept=".json,application/json" hidden></div><p class="status" role="status">${esc(v.conflicts.size?'Resolve conflicting sources before applying.':sceneWarning||status||`${selection.filter(isImage).length} selected images · ${scene.filter(isImage).length} scene images. Incomplete rules are ignored.`)}</p></section>${chooser?chooserHTML():''}`;
  const ruleList=root.querySelector('.rules'),assetList=root.querySelector('.asset-grid');if(ruleList)ruleList.scrollTop=scroll;if(assetList)assetList.scrollTop=assetScroll;
  if(oldFocus==='filter'){const el=document.getElementById('filter');el?.focus();if(typeof caret==='number')try{el.setSelectionRange(caret,caret);}catch{}}
 }
@@ -44,13 +44,13 @@ async function refresh(){
  const chosen=new Set(Array.isArray(ids)?ids:[]);
  selection=scene.filter(i=>chosen.has(i.id));
  sceneWarning=warnings.join(' | ');render();
+ // Live host returns invalid canUndo/canRedo payloads. Do not poll these APIs.
+ // The native actions themselves remain available, and are explicitly scene-wide.
  const history=OBR.scene.history;
- if(history){
-  const results=await Promise.all([safe('Check undo',()=>history.canUndo(),null),safe('Check redo',()=>history.canRedo(),null)]);
-  if(seq!==refreshSeq)return;
-  // History status is advisory, not a requirement for the editor.
-  undoable=results[0]===true;redoable=results[1]===true;
- }else{undoable=false;redoable=false;}
+ undoable=typeof history?.undo==='function';
+ redoable=typeof history?.redo==='function';
+ if(preview&&history){undoable=await history.canUndo();redoable=await history.canRedo();}
+ if(seq!==refreshSeq)return;
  sceneWarning=warnings.join(' | ');render();
 }
 
@@ -73,7 +73,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.di
  if(x==='picker'){task(async()=>{const c=chooser,r=t().rows.find(r=>r.id===c?.id),other=r?.[c.side==='from'?'to':'from'];const results=await pick(false,other?.name??'');if(results.length)await useAsset(results[0]);});return;}
  if(x.startsWith('apply-')){task(async()=>{const mode=x.slice(6);if(mode==='scene'&&!window.confirm(`Apply “${t().name}” to all matching scene images?`))return;const n=await apply(OBR,mode);status=`Replaced ${n} images. Undo is available in scene history.`;await refresh();});return;}
  if(x==='select-matches'){task(async()=>{await ready(OBR);const v=validate(t());await OBR.player.select((await OBR.scene.items.getItems()).filter(i=>isImage(i)&&v.map.has(key(i))).map(i=>i.id),true);await refresh();});return;}
- if(x==='undo'||x==='redo'){task(async()=>{await ready(OBR);await OBR.scene.history[x]();status=`Scene ${x} complete.`;await refresh();});return;}
+ if(x==='undo'||x==='redo'){task(async()=>{await ready(OBR);await waitFor(OBR.scene.history[x](),`Scene ${x}`);status=`Scene ${x} requested.`;await refresh();});return;}
  if(x==='export'||x==='export-all'){download(x==='export-all');return;}
 });
 root.addEventListener('input',e=>{if(e.target.id==='filter'){filter=e.target.value;render();}if(e.target.id==='asset-search'&&chooser){chooser.query=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById('asset-search');el?.focus();try{el.setSelectionRange(pos,pos);}catch{}}});
@@ -104,4 +104,4 @@ async function init(){
  window.tokenSwapStage='Ready';
 }
 window.tokenSwapStage='Starting panel';
-init().catch(e=>{window.tokenSwapStage='Failed';root.textContent='Token Swap could not start (v1.0.4): '+(e?.message??String(e));console.error('Token Swap initialization',e);});
+init().catch(e=>{window.tokenSwapStage='Failed';root.textContent='Token Swap could not start (v1.0.5): '+(e?.message??String(e));console.error('Token Swap initialization',e);});
